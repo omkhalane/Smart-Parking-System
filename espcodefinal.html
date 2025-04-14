@@ -1,0 +1,494 @@
+
+
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+
+const char* ssid = "Headquarters";
+const char* password = "VARAD@123#$";
+
+ESP8266WebServer server(80);
+
+String slot1Status = "Empty";
+String slot2Status = "Empty";
+String parkingHistory = "";  // To store the parking history
+
+// Handle Root
+void handleRoot() {
+  String html = R"rawliteral(
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      
+      <title>Smart Parking System</title>
+      <link href="https://fonts.googleapis.com/css2?family=Shrikhand&display=swap" rel="stylesheet">
+    
+      <style>
+        /* Full CSS for layout */
+      
+      
+        body {
+      background-color: hsl(240, 10%, 4%);
+      color: hsl(0, 0%, 98%);
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 20px;
+    }
+    h1 {
+      font-family: "Shrikhand", serif;
+      font-size: 48px;
+      margin-bottom: 20px;
+    }
+    .time-header {
+      font-size: 20px;
+      margin: 20px 0;
+    }
+    table {
+  margin: 0 auto 30px auto;
+  border-collapse: collapse;
+  width: 60%;
+  border: 5px solid red;
+  border-radius: 20px;
+  overflow: hidden;
+  background-color: white;
+  color: rgb(8, 8, 8);
+}
+
+th, td {
+  border: 3px solid  black;
+  padding: 12px;
+  text-align: center;
+}
+
+    .switcher {
+      margin-bottom: 30px;
+    }
+    .switcher button {
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+    .layout-container {
+      display: block;
+      margin: 0 auto;
+      padding: 20px;
+      width: 80%;
+      border-radius: 20px;
+    }
+    .outer-layout-box {
+      border: 5px solid white;
+      border-radius: 20px;
+      padding: 25px;
+      display: flex;
+      justify-content: center;
+      gap: 50px;
+      margin-bottom: 30px;
+    }
+    .slot-wrapper {
+      padding: 15px;
+    }
+    .slot {
+      width: 140px;
+      height: 260px;
+      border: 6px solid green;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      background-color: #f4f4f4;
+      box-shadow: 0 0 10px green;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .slot img {
+      width: 180%;
+      height: auto;
+      display: none;
+    }
+ 
+
+
+    .slot.occupied {
+      border-color: red;
+      box-shadow: 0 0 20px red;
+    }
+    .slot.occupied img {
+      display: block;
+    }
+    .timer {
+      margin-top: 10px;
+      font-size: 16px;
+    }
+    .controls button {
+      padding: 10px 20px;
+      margin: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+    #history-container {
+      display: none;
+      margin: 0 auto;
+      width: 80%;
+      padding: 20px;
+      border: 4px solid white;
+      border-radius: 20px;
+    }
+    #history-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    #history-table th, #history-table td {
+      border: 1px solid #ccc;
+      padding: 10px;
+    }
+
+
+  /* Updated Responsive Styles */
+@media (max-width: 500px) {
+  h1 {
+    font-size: 7vw;
+  }
+
+  .time-header,
+  .timer,
+  .switcher button,
+  .controls button {
+    font-size: 4vw;
+  }
+
+  table {
+    width: 95%;
+    font-size: 3.5vw;
+  }
+
+  .outer-layout-box {
+    flex-direction: column;
+    align-items: center;
+    gap: 30px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .slot-wrapper {
+    width: 90%;
+  }
+
+  .slot {
+    width: 100%;
+    max-width: 300px;
+    height: 160px;
+    margin: 0 auto;
+  }
+
+  .slot img {
+    width: 90%;
+    height: auto;
+    display: block;
+  }
+
+  #history-table {
+    font-size: 3.5vw;
+  }
+}
+
+@media (max-width: 480px) {
+  h1 {
+    font-size: 9vw;
+  }
+
+  .slot {
+    max-width: 90vw;
+    height: 150px;
+  }
+
+  .slot img {
+    width: 100%;
+  }
+
+  table th,
+  table td {
+    padding: 8px;
+  }
+}
+
+@media (max-width: 768px) {
+  #history-container {
+    overflow-x: auto;
+  }
+
+  #history-table {
+    font-size: 3.5vw;
+    width: 100%;
+    min-width: 600px;
+    border-collapse: collapse;
+  }
+
+  #history-table th,
+  #history-table td {
+    padding: 8px;
+    white-space: nowrap;
+  }
+}
+.switcher button {
+  padding: 10px 20px;
+  margin: 5px;
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 10px;
+  background-color: transparent;
+  color: white;
+  border: 2px solid white;
+}
+
+.switcher button.active {
+  background-color: white;
+  color: black;
+}
+
+/* Fix image showing up when slot is empty */
+.slot img {
+  display: none;
+}
+.slot.occupied img {
+  display: block;
+}
+
+
+
+
+
+      </style>
+    </head>
+    <body>
+      <h1>Smart Parking System</h1>
+      <table>
+        <tr>
+          <th>Total Slots</th>
+          <th>Occupied Slots</th>
+          <th>Free Slots</th>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td id="occupied">0</td>
+          <td id="free">2</td>
+        </tr>
+      </table>
+
+      <div class="time-header" id="live-time">Current Time --:--:--</div>
+
+      <div class="switcher">
+        <button onclick="showLayout()">Parking Layout</button>
+        <button onclick="showHistory()">Parking History</button>
+      </div>
+
+
+      <div id="history-container">
+        <table id="history-table">
+          <thead>
+            <tr>
+              <th>Sr No</th>
+              <th>Time In</th>
+              <th>Time Out</th>
+              <th>Parked Time</th>
+              <th>Slot No</th>
+              <th>Vehicle No</th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+ 
+
+      <div id="layout-container" class="layout-container">
+        <div class="outer-layout-box">
+          <div class="slot-wrapper">
+            <div class="slot" id="slot1">
+              <img id="img1" src="" alt="Car in Slot 1">
+            </div>
+            <div class="timer" id="timer1">Parked Since: --:--</div>
+          </div>
+          <div class="slot-wrapper">
+            <div class="slot" id="slot2">
+              <img id="img2" src="" alt="Car in Slot 2">
+            </div>
+            <div class="timer" id="timer2">Parked Since: --:--</div>
+          </div>
+        </div>
+
+        
+
+        
+    
+       <script>
+
+  let srNo = 1;
+  const carImages = [
+    "https://i.ibb.co/1fgvpRdM/top-view-of-red-sedan-car-with-transparent-background-png-Photoroom-2.png",
+    "https://i.ibb.co/8Dp9HZwM/top-view-of-red-sedan-car-with-transparent-background-png-Photoroom-3.png",
+    "https://i.ibb.co/8DKVR5fC/top-view-of-red-sedan-car-with-transparent-background-png-Photoroom.png",
+    "https://i.ibb.co/tMB0fqfk/top-view-of-red-sedan-car-with-transparent-background-png-Photoroom-1.png"
+  ];
+
+  let slotStates = [false, false];
+  let startTimes = [null, null];
+  let timers = [null, null];
+  let imageIndex = 0;
+
+  function updateTable() {
+    const occupied = slotStates.filter(s => s).length;
+    document.getElementById("occupied").innerText = occupied;
+    document.getElementById("free").innerText = 2 - occupied;
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString('en-GB', { hour12: false });
+    document.getElementById("live-time").textContent = "Current Time " + timeStr;
+  }
+
+  
+
+  function showLayout() {
+    document.getElementById("layout-container").style.display = "block";
+    document.getElementById("history-container").style.display = "none";
+  }
+
+  function showHistory() {
+  console.log("Switching to history");
+  document.getElementById("layout-container").style.display = "none";
+  document.getElementById("history-container").style.display = "block";
+}
+
+
+  function updateSlotDisplay(index, status) {
+  const slotDiv = document.getElementById(`slot${index}`);
+  const img = document.getElementById(`img${index}`);
+  const timerText = document.getElementById(`timer${index}`);
+
+  const isOccupied = status === "Occupied";
+  const currentState = slotStates[index - 1];
+
+  if (isOccupied && !currentState) {
+    // Parking new vehicle
+    slotDiv.classList.add('occupied');
+    img.src = carImages[imageIndex++ % carImages.length];
+    startTimes[index - 1] = new Date();
+    timers[index - 1] = setInterval(() => updateTimer(index), 1000);
+    timerText.textContent = "Parked Since: 00:00";
+    slotStates[index - 1] = true;
+  } else if (!isOccupied && currentState) {
+    // Car left
+    clearInterval(timers[index - 1]);
+    const endTime = new Date();
+    const startTime = startTimes[index - 1];
+    const parkedMS = endTime - startTime;
+    const mins = String(Math.floor(parkedMS / 60000)).padStart(2, '0');
+    const secs = String(Math.floor((parkedMS % 60000) / 1000)).padStart(2, '0');
+
+    const timeInStr = startTime.toLocaleTimeString('en-GB', { hour12: false });
+    const timeOutStr = endTime.toLocaleTimeString('en-GB', { hour12: false });
+
+    const historyRow = `
+      <tr>
+        <td>${srNo++}</td>
+        <td>${timeInStr}</td>
+        <td>${timeOutStr}</td>
+        <td>${mins}:${secs}</td>
+        <td>${index}</td>
+        <td>Cannot Detect</td>
+      </tr>`;
+    document.getElementById("history-body").innerHTML += historyRow;
+
+    img.src = "";
+    timerText.textContent = "Parked Since: --:--";
+    slotDiv.classList.remove('occupied');
+    slotStates[index - 1] = false;
+  } else if (isOccupied && currentState && !timers[index - 1]) {
+    // Already occupied on load but timer not started
+    startTimes[index - 1] = new Date();  // Fake start
+    timers[index - 1] = setInterval(() => updateTimer(index), 1000);
+    timerText.textContent = "Parked Since: 00:00";
+    slotDiv.classList.add('occupied');
+    img.src = carImages[imageIndex++ % carImages.length];
+  }
+
+  updateTable(); // Ensure slot count updates always
+}
+
+  function updateTimer(index) {
+    const now = new Date();
+    const diff = now - startTimes[index - 1];
+    const mins = String(Math.floor(diff / 60000)).padStart(2, '0');
+    const secs = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+    document.getElementById(`timer${index}`).textContent = `Parked Since: ${mins}:${secs}`;
+  }
+
+ 
+
+  function fetchStatus() {
+    fetch('/status')
+      .then(response => response.json())
+      .then(data => {
+        updateSlotDisplay(1, data.slot1);
+        updateSlotDisplay(2, data.slot2);
+        updateTable();
+      });
+  }
+
+  setInterval(updateClock, 1000);
+  setInterval(fetchStatus, 1000);  // Poll ESP every second
+  updateClock();
+  fetchStatus();
+
+ 
+      </script>
+    </body>
+    </html>
+  )rawliteral";
+
+  server.send(200, "text/html", html);
+}
+
+void handleStatus() {
+  String json = "{\"slot1\":\"" + slot1Status + "\", \"slot2\":\"" + slot2Status + "\"}";
+json.replace("\n", "");
+json.replace("\r", "");
+
+  server.send(200, "application/json", json);
+}
+
+void setup() {
+  Serial.begin(9600);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+  }
+  Serial.println(WiFi.localIP());
+
+  server.on("/", handleRoot);
+  server.on("/status", handleStatus);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+
+  if (Serial.available()) {
+    String input = Serial.readStringUntil('\n');
+input.trim(); // Remove newline and control characters
+
+    if (input.startsWith("S1:")) {
+      int s1 = input.indexOf("S1:");
+      int s2 = input.indexOf(";S2:");
+      if (s1 >= 0 && s2 > s1) {
+        slot1Status = input.substring(s1 + 3, s2);
+        slot2Status = input.substring(s2 + 4);
+      }
+    }
+  }
+}
