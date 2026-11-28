@@ -26,25 +26,15 @@ flowchart LR
   E[GitHub Pages] --> F[Independent simulation]
 ```
 
-The original firmware receives serial status messages; it does not directly read ultrasonic sensor pins. Sensor-controller firmware and its specific wiring are not present in the original project.
+The supplied reference build uses an Arduino Uno R3 as the external sensor controller. Both controller and ESP8266 sketches are included.
 
 ## Hardware setup
 
-1. Install Arduino IDE and the ESP8266 board package, then select your actual NodeMCU/ESP8266 board.
-2. Copy `firmware/SmartParking/config.example.h` to `firmware/SmartParking/config.h` and set your 2.4 GHz Wi-Fi credentials. Never commit this local file.
-3. Open `firmware/SmartParking/SmartParking.ino` and upload it.
-4. Connect the external controller UART TX to ESP8266 RX with a shared ground. ESP8266 GPIO uses **3.3 V logic**; use appropriate level shifting for 5 V signals. Do not connect 5 V HC-SR04 echo directly to an ESP8266 GPIO. Avoid contention with the board's USB serial transmitter; disconnect the external TX during flashing, and check your board's UART wiring.
-5. Configure the sensor controller to send a newline-terminated message at 9600 baud at least once per second, for example:
+![Wiring diagram for two HC-SR04 sensors, Arduino Uno and ESP8266](assets/hardware-wiring.svg)
 
-   ```text
-   S1:Empty;S2:Occupied
-   S1:Occupied;S2:Empty
-   ```
+**[Complete hardware setup guide →](docs/HARDWARE.md)** — component list, pin-by-pin wiring, voltage divider, flashing instructions, calibration, bench tests and troubleshooting.
 
-   Only exact `Empty` and `Occupied` values are accepted. Readings expire after five seconds. A serial terminal can also send these frames for a bench test.
-6. Read the ESP8266 IP address from the serial monitor, join the same trusted Wi-Fi network, and open `http://DEVICE_IP/` or use **Connect hardware** in the public demo. Do not expose the unauthenticated device HTTP server to the internet.
-
-The device's `GET /status` returns JSON such as `{"slot1":"Empty","slot2":"Occupied"}`; unavailable data returns `Unknown`. Public HTTPS cannot reliably fetch local HTTP endpoints, so the demo opens the device dashboard directly rather than pretending to connect.
+Required: Arduino Uno R3, NodeMCU ESP8266, 2× HC-SR04, 1 kΩ + 2 kΩ resistors, jumper wires, breadboard and USB power. Upload [the sensor controller](firmware/SensorController/SensorController.ino) and [the ESP8266 dashboard](firmware/SmartParking/SmartParking.ino). Configure local Wi-Fi credentials and connect the Uno D8 TX to NodeMCU D5 (GPIO14) through the divider. Never connect 5 V signals directly to ESP8266 inputs.
 
 ## Run the demo locally
 
@@ -56,6 +46,9 @@ Open `index.html` in a browser, or serve the repository with `python3 -m http.se
 | --- | --- |
 | `index.html` | Public, standalone simulation |
 | `assets/dashboard-preview.svg` | Original illustrated interface preview |
+| `docs/HARDWARE.md` | Complete build, wiring and calibration guide |
+| `assets/hardware-wiring.svg` | Pin-level circuit reference |
+| `firmware/SensorController/` | Uno two-sensor controller |
 | `firmware/SmartParking/` | ESP8266 sketch, embedded dashboard and local config template |
 | `scripts/sync-dashboard.py` | Regenerate embedded dashboard from public HTML |
 | `.github/workflows/pages.yml` | GitHub Pages deployment |
