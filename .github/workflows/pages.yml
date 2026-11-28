@@ -27,7 +27,7 @@ jobs:
         run: |
           mkdir -p _site/assets
           cp index.html _site/
-          cp assets/dashboard-preview.svg _site/assets/
+          cp assets/dashboard-preview.svg assets/hardware-wiring.svg _site/assets/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
